@@ -366,6 +366,10 @@ html.store a[href*="draftkings"],html.store .dkonly{display:none!important}html[
 .ppseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}
 .ppseg button{font:inherit;font-size:.8rem;font-weight:700;padding:8px 4px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
 .ppseg button.on{border-color:var(--turf);color:var(--turf);background:color-mix(in srgb,var(--turf) 14%,transparent)}
+.tphd{margin:4px 0 8px;font-size:1rem}
+.ppgame{margin:6px 0 4px}.ppgame .tpl{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0}.ppgame select{width:100%}
+.ppteam{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.ppteam button{font:inherit;font-size:.8rem;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.ppteam button.on{border-color:var(--turf);color:var(--turf);background:color-mix(in srgb,var(--turf) 14%,transparent)}
 .spb{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:4px;border:1px solid var(--turf);color:var(--turf);margin-right:3px;vertical-align:1px}
 .mix .tdl{list-style:none;padding-left:0;gap:0}.mix .tdl li{align-items:center;padding:9px 0;border-top:1px solid var(--line)}.mix .tdl li:first-child{border-top:0}
 .mix.star{border-color:var(--turf);box-shadow:0 0 0 1px var(--turf) inset}.mixft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -483,11 +487,13 @@ html.store a[href*="draftkings"],html.store .dkonly{display:none!important}html[
 <section class="panel" id="p-props" hidden>
   <div class="card">
     <h2>Player props</h2>
+    <p class="note" style="margin-top:0">Every player's chances for the sport and day picked at the top. Tap + to add a prop to your ticket. Pick one team below to see its whole roster.</p>
     <p class="fnote" id="propFilterNote"></p>
     <p class="note" id="propMsg"></p>
   </div>
   <div class="card" id="tpCard"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Team players</h2><span class="tag" id="tpTag" hidden></span></div>
-    <label class="tpl"><span class="lab">Team</span><select id="tpSel" aria-label="Pick a team"></select></label>
+    <label class="tpl"><span class="lab">Game</span><select id="tpSel" aria-label="Pick a game"></select></label>
+    <div class="ppteam" id="tpTeams" hidden></div>
     <div id="tpBody"><p class="note">Pick a team to see every player's numbers.</p></div></div>
   <div id="propsNba" style="display:flex;flex-direction:column;gap:10px">
     <div class="card"><h2>NBA props</h2><details class="lwhelp"><summary>How this works</summary><p class="note" id="propIntro-nba"></p></details><h3 id="boardH-nba">Top projected scorers</h3><p class="note" id="boardNote-nba"></p><div id="tdBoard-nba"></div></div>
@@ -693,7 +699,7 @@ html.store a[href*="draftkings"],html.store .dkonly{display:none!important}html[
   </div>
   <div class="card" id="acctCard"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Your account</h2><span class="tag" id="acctTag" hidden></span></div><div id="acctBody"></div></div>
   <div class="card">
-    <p class="note" style="margin:0 0 6px">Linecheck version 102. If a friend sees something different, compare this number.</p>
+    <p class="note" style="margin:0 0 6px">Linecheck version 104. If a friend sees something different, compare this number.</p>
     <h2>App colors</h2>
     <p class="note">Pick a look. It applies right away and the app remembers it. Light or dark follows your phone's setting.</p>
     <div class="skinpick" id="skinPick"></div>
@@ -990,6 +996,8 @@ const DKLG={ncaaw:"/leagues/basketball/ncaaw",soc:"/sports/soccer",ten:"/sports/
 const slugify=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const DKC={};
 const dkSlug=s=>slugify(String(s||"").replace(/&/g," and ").replace(/['’.]/g,""));
+function gmVs(g){return`${short(g,g.away)} vs ${short(g,g.home)}`}
+function gmWhen(g){return isLive(g)?"LIVE":DONE.includes(g.status)?"Final":whenTxt(g)}
 function noLine(g){return!!g&&!g.field&&["ncaab","ncaaw","cfb"].includes(g.lg)&&!MKT[g.id]}
 /* --- game adjustments: weather (football) and starting-QB injuries (NFL) --- */
 const ADJ={};let adjAt=0,adjBusy=false;const QBV=4.5;
@@ -1149,7 +1157,7 @@ function renderGames(){try{if(typeof anFill==="function")setTimeout(anFill,0)}ca
 }
 var AN_LG=(()=>{try{return localStorage.getItem("ge-anlg")||"nfl"}catch(e){return"nfl"}})();
 function anFill(){const sel=$("anSel");if(!sel||document.activeElement===sel)return;const gs=dateFilter(slate()).filter(g=>!g.field&&g.home!=null&&g.away!=null&&LEAGUES[g.lg]&&!["ten","mma"].includes(g.lg)&&(DF!=="live"||isLive(g)));
-  const html=`<option value="">${gs.length?"Choose a game…":"No games for "+esc(filterText())}</option>`+gs.map(g=>`<option value="${esc(g.lg+":"+g.id)}">${esc(LEAGUES[g.lg].label)} · ${esc(short(g,g.away))} @ ${esc(short(g,g.home))} · ${isLive(g)?"LIVE":DONE.includes(g.status)?"Final":esc(whenTxt(g))}</option>`).join("");
+  const html=`<option value="">${gs.length?"Choose a game…":"No games for "+esc(filterText())}</option>`+gs.map(g=>`<option value="${esc(g.lg+":"+g.id)}">${esc(LEAGUES[g.lg].label)} · ${esc(gmVs(g))} · ${esc(gmWhen(g))}</option>`).join("");
   if(sel.dataset.h!==html){const cur=sel.value;sel.innerHTML=html;sel.dataset.h=html;if(cur&&gs.some(g=>g.lg+":"+g.id===cur))sel.value=cur}}
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="anSel"&&e.target.value){const g=findGame(e.target.value);if(g)digIn(g,true)}});
 function digIn(g,keep){
@@ -2233,20 +2241,21 @@ function tpToday(lg,r){if(!r)return"";const g=k=>r[k]!=null&&r[k]!==""&&r[k]!=="
   else if(BBL.test(lg)){parts.push(`${r["bb.PTS"]||0} pts · ${r["bb.REB"]||0} reb · ${r["bb.AST"]||0} ast${g("bb.MIN")?" · "+r["bb.MIN"]+" min":""}`)}
   else{Object.keys(r).filter(k=>k!=="_n"&&g(k)).slice(0,5).forEach(k=>parts.push(`${k.split(".").pop()} ${r[k]}`))}
   return parts.join(" · ")}
-let tpBusy=false;
+let tpBusy=false,tpTok=0,tpShown="";
 async function tpRender(){const card=$("tpCard");if(!card)return;const gs=tpGames();card.hidden=!gs.length&&!(LG==="all"||TPLG.includes(LG));
   const sel=$("tpSel");const opts=[];const byLg={};gs.forEach(g=>(byLg[g.lg]=byLg[g.lg]||[]).push(g));
-  Object.keys(byLg).forEach(lg=>{opts.push(`<optgroup label="${esc(LEAGUES[lg].label)}">`);byLg[lg].forEach(g=>[g.away,g.home].forEach(tid=>{const v=`${lg}:${tid}:${g.id}`,opp=String(tid)===String(g.home)?g.away:g.home;
-    opts.push(`<option value="${esc(v)}">${esc(tname(g,tid))} ${String(tid)===String(g.home)?"vs":"@"} ${esc(short(g,opp))} · ${isLive(g)?"LIVE":DONE.includes(g.status)?"Final":esc(whenTxt(g))}</option>`)}));opts.push("</optgroup>")});
+  Object.keys(byLg).forEach(lg=>{byLg[lg].forEach(g=>{opts.push(`<option value="${esc(lg+"::"+g.id)}">${Object.keys(byLg).length>1?esc(LEAGUES[lg].label)+" · ":""}${esc(gmVs(g))} · ${esc(gmWhen(g))}</option>`)})});
   if(!gs.length){sel.innerHTML=`<option value="">No games for this sport and day</option>`;PH($("tpBody")).html=`<p class="note">${DF==="live"?`No ${LG==="all"?"team":esc(LEAGUES[LG].label)} games are live right now.`:`No ${LG==="all"?"team":esc(LEAGUES[LG].label)} games for ${esc(filterText())}.`} Pick another sport or day at the top to see more teams.</p>`;$("tpTag").hidden=true;return}
-  const html=`<option value="">Choose a team…</option>`+opts.join("");if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}
-  const valid=TP.sel&&gs.some(g=>TP.sel.startsWith(g.lg+":")&&TP.sel.endsWith(":"+g.id));sel.value=valid?TP.sel:"";
-  if(!valid){PH($("tpBody")).html=`<p class="note">Pick a team to see every player's numbers: season stats, next-game chances, and live stats while they play.</p>`;$("tpTag").hidden=true;return}
+  const html=`<option value="">Choose a game…</option>`+opts.join("");if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}const tpG=s=>{if(!s)return"";const a=s.split(":");return a[0]+"::"+a[2]};if(document.activeElement===sel&&sel.value!==tpG(TP.sel))return;
+  const valid=TP.sel&&gs.some(g=>TP.sel.startsWith(g.lg+":")&&TP.sel.endsWith(":"+g.id));sel.value=valid?tpG(TP.sel):"";
+  {const tb=$("tpTeams");if(tb){if(valid){const [l0,t0,g0]=TP.sel.split(":"),gg=gs.find(x=>x.lg===l0&&String(x.id)===g0);tb.hidden=!gg;if(gg)tb.innerHTML=[gg.away,gg.home].map(t=>`<button type="button" data-tpteam="${esc(l0+":"+t+":"+g0)}" class="${String(t)===t0?"on":""}" aria-pressed="${String(t)===t0}">${esc(tname(gg,t))}</button>`).join("")}else{tb.hidden=true;tb.innerHTML=""}}}
+  if(!valid){PH($("tpBody")).html=`<p class="note">Pick a game, then a team, to see every player's numbers: season stats, next-game chances, and live stats while they play.</p>`;$("tpTag").hidden=true;return}
   const [lg,tid,gid]=TP.sel.split(":");const g=gs.find(x=>x.lg===lg&&String(x.id)===gid);if(!g)return;
-  if(tpBusy)return;tpBusy=true;try{
-    if(!$("tpBody").querySelector("table"))PH($("tpBody")).html=`<p class="note">Loading players…</p>`;
+  const want=TP.sel,my=++tpTok;tpBusy=true;try{
+    if(!$("tpBody").querySelector("table")||tpShown!==want)PH($("tpBody")).html=`<p class="note">Loading ${esc(tname(g,tid))} players…</p>`;
     const live=isLive(g),fin=DONE.includes(g.status);
     const [st,ros]=await Promise.all([lg==="cfb"?cfbTeamStats(tid).then(v=>Object.keys(v||{}).length?v:tpStats(g)).catch(()=>tpStats(g)):tpStats(g),tpRoster(g,tid),(live||fin)&&lg!=="soc"?lwSummary(g,live?25e3:600e3):null,lg==="nba"?nbaPlayerProj(g).catch(()=>{}):null,lg==="nfl"?loadNflPlayers().catch(()=>{}):null]);
+    if(my!==tpTok||TP.sel!==want)return;
     const sm=LW.sum[g.lg+":"+g.id],pl=sm&&sm.v&&sm.v.pl;
     const K=tpKind(lg),C=TPC[K]||TPC.soc;const mine=Object.entries(st||{}).filter(([id,p])=>String(p.team)===String(tid));
     const rows=new Map();ros.forEach(r=>rows.set(r.id,{...r,v:null}));mine.forEach(([id,p])=>{const r=rows.get(id)||{id,name:p.name,pos:p.pos,st:""};r.v=p.v;if(!r.pos)r.pos=p.pos;rows.set(id,r)});
@@ -2269,9 +2278,11 @@ async function tpRender(){const card=$("tpCard");if(!card)return;const gs=tpGame
     const tr=r=>`<tr><td><b>${esc(r.name)}</b> <span class="note">${esc(r.pos||"")}${r.num?" #"+esc(r.num):""}</span>${r.st?` <span class="qtag">${esc(r.st)}</span>`:""}</td>${(live||fin)&&pl?`<td class="tdy">${esc(r.today||"–")}</td>`:""}${hasProj&&!fin?`<td class="n">${esc(proj(r.id))}</td>`:""}${C.cols.map(c=>`<td class="n">${r.v?fmtN(sv(r.v,...c.slice(1)),c[0]):"–"}</td>`).join("")}</tr>`;
     const note=`${live?"Live stats refresh every 30 seconds. ":""}Season numbers from ESPN${K==="bb"?" are per game":""}${lg==="nfl"?"; Anytime TD is the chance for the next game":lg==="cfb"?" (added up from this season's box scores); Anytime TD is based on rushing and receiving TDs per game":lg==="nba"?"; Proj is projected points for this game":""}.${!mine.length?" Season stats aren't available for this league, so only the roster"+(pl?" and today's stats":"")+" are shown.":""}`;
     $("tpTag").hidden=!live;$("tpTag").textContent=live?"Live":"";
-    PH($("tpBody")).html=`<div class="tablewrap tpw"><table class="tpt">${head}${withStats.map(tr).join("")}</table></div>${sub("Defense",defR,DCOL)}${sub("Special teams",stR,SCOL)}${rest.length?`<details class="tpmore"><summary>${K==="nfl"?"Rest of the roster":rest.length+" more on the roster"} ${K==="nfl"?`(${rest.length}, linemen and players without stats this season)`:"(no stats yet)"}</summary><div class="tablewrap tpw"><table class="tpt"><tr><th>Player</th></tr>${rest.map(r=>`<tr>${nm(r)}</tr>`).join("")}</table></div></details>`:""}<p class="note">${note}</p>`}
-  catch(e){PH($("tpBody")).html=`<p class="note">Couldn't load this team's players. Check your connection and pick the team again.</p>`}finally{tpBusy=false}}
-document.addEventListener("change",e=>{if(e.target&&e.target.id==="tpSel"){TP.sel=e.target.value||null;try{TP.sel?localStorage.setItem("ge-tpsel",TP.sel):localStorage.removeItem("ge-tpsel")}catch(x){}const b=$("tpBody");if(b)b.innerHTML="";tpRender()}});
+    if(my!==tpTok||TP.sel!==want)return;tpShown=want;const opp=String(tid)===String(g.home)?g.away:g.home;
+    PH($("tpBody")).html=`<p class="tphd"><b>${esc(tname(g,tid))} players</b> <span class="note">· ${esc(gmVs(g))} · ${esc(gmWhen(g))}</span></p><div class="tablewrap tpw"><table class="tpt">${head}${withStats.map(tr).join("")}</table></div>${sub("Defense",defR,DCOL)}${sub("Special teams",stR,SCOL)}${rest.length?`<details class="tpmore"><summary>${K==="nfl"?"Rest of the roster":rest.length+" more on the roster"} ${K==="nfl"?`(${rest.length}, linemen and players without stats this season)`:"(no stats yet)"}</summary><div class="tablewrap tpw"><table class="tpt"><tr><th>Player</th></tr>${rest.map(r=>`<tr>${nm(r)}</tr>`).join("")}</table></div></details>`:""}<p class="note">${note}</p>`}
+  catch(e){if(my===tpTok)PH($("tpBody")).html=`<p class="note">Couldn't load this team's players. Check your connection and pick the team again.</p>`}finally{if(my===tpTok)tpBusy=false}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-tpteam]");if(!b)return;TP.sel=b.dataset.tpteam;try{localStorage.setItem("ge-tpsel",TP.sel)}catch(x){}tpRender()});
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="tpSel"){const v=e.target.value||"";if(v){const [l,,gid]=v.split(":");const g=tpGames().find(x=>x.lg===l&&String(x.id)===gid);const keep=TP.sel&&TP.sel.startsWith(l+":")&&TP.sel.endsWith(":"+gid);TP.sel=keep?TP.sel:g?`${l}:${g.away}:${gid}`:null}else TP.sel=null;try{TP.sel?localStorage.setItem("ge-tpsel",TP.sel):localStorage.removeItem("ge-tpsel")}catch(x){}const b=$("tpBody");if(b)b.innerHTML="";tpRender()}});
 setInterval(()=>{try{if(document.hidden||$("p-props").hidden||!TP.sel)return;const [lg,tid,gid]=TP.sel.split(":");const s=D[lg]&&D[lg].live&&(D[lg].live.games||[]).find(x=>String(x.id)===gid);if(s&&isLive({...s,lg})){(async()=>{try{await loadScores(lg)}catch(e){}tpRender()})()}}catch(e){}},30000);
 /* --- NBA player props --- */
 function dayLabel(k){const t=localDate(Date.now()),m=localDate(Date.now()+864e5),y=localDate(Date.now()-864e5);return k===t?"Today":k===m?"Tomorrow":k===y?"Yesterday":new Date(k+"T12:00:00").toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}
@@ -2341,7 +2352,7 @@ const injBad=st=>/out|suspend/i.test(st||""),injQ=st=>/day|question|doubt|probab
 var PPC={},PPS={nba:{n:3,mix:"any",st:"pts",g:"",per:"9"},nfl:{n:3,mix:"any",st:"td",g:"",per:"9"}};
 try{const s=JSON.parse(localStorage.getItem("ge-pp")||"null");if(s)for(const k in s)if(PPS[k])PPS[k]=Object.assign({},PPS[k],s[k])}catch(e){}
 var PPMIX="any";try{const v=localStorage.getItem("ge-ppmix");if(["team","game","any"].includes(v))PPMIX=v}catch(e){}
-var PPMIXN={team:"Within team",game:"Cross team",any:"Cross game"},PPMIXD={team:"Players from one team, like two Lakers. Pick the team, or let Linecheck find the best one.",game:"Players from both teams in one game, like a Laker and a Celtic. Every build has at least one player from each side.",any:"Players from different games. Every build uses at least two games."};
+var PPMIXN={team:"Within team",game:"Cross team",any:"Cross game"},PPMIXD={team:"Players from one team, like two Lakers. Pick a game, then the team, or let Linecheck find the best one.",game:"Players from both teams in one game, like a Laker and a Celtic. Pick the game, or let Linecheck find the best one. Every build has at least one player from each side.",any:"Players from different games. Every build uses at least two games."};
 function ppSegUpd(){document.querySelectorAll("[data-ppmix]").forEach(b=>{const on=b.dataset.ppmix===PPMIX;b.setAttribute("aria-selected",on?"true":"false");b.classList.toggle("on",on)});const n=$("ppSegNote");if(n)n.textContent=PPMIXD[PPMIX]}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ppmix]");if(!b)return;PPMIX=b.dataset.ppmix;try{localStorage.setItem("ge-ppmix",PPMIX)}catch(err){}
   ["nba","nfl"].forEach(s=>{if(PPS[s]){PPS[s].mix=PPMIX;PPS[s].g=""}});ppSegUpd();["nba","nfl"].forEach(s=>{try{ppRender(s)}catch(err){}})});
@@ -2372,8 +2383,10 @@ function ppRender(sp){const box=$("pp-"+sp);if(!box)return;if(PPS[sp]&&PPS[sp].m
   const cs=C.map(c=>({c,legs:c.legs.filter(okL)})).filter(x=>x.legs.length);
   const gk=x=>S.mix==="game"?x.c.g.id:S.mix==="team"?x.c.g.id+"|"+x.c.tid:"all";
   const G={};cs.forEach(x=>{(G[gk(x)]=G[gk(x)]||[]).push(x)});
-  const glab=k=>{const x=G[k][0].c;return S.mix==="team"?tname(x.g,x.tid):`${short(x.g,x.g.away)} @ ${short(x.g,x.g.home)}`};
-  let keys=Object.keys(G);if(S.mix!=="any"&&S.g&&G[S.g])keys=[S.g];else if(S.mix!=="any"&&S.g&&!G[S.g])S.g="";
+  const glab=k=>{const x=G[k][0].c;return S.mix==="team"?tname(x.g,x.tid):gmVs(x.g)};
+  const GM={};cs.forEach(x=>{GM[x.c.g.id]=x.c.g});
+  let keys=Object.keys(G);
+  if(S.mix!=="any"&&S.g){const gid=String(S.g).split("|")[0];if(!GM[gid])S.g="";else if(S.mix==="game")keys=G[gid]?[gid]:[];else keys=String(S.g).includes("|")?(G[S.g]?[S.g]:[]):keys.filter(k=>k.startsWith(gid+"|"))}
   const bands=sp==="nfl"&&S.st==="td"?PPBAND.td:PPBAND.std,seen=new Set(),cards=[];
   bands.forEach((b,i)=>{let best=null;keys.forEach(k=>{const pk=ppPick(G[k],b,S.n,+S.per||9,S.mix==="game"?(x=>String(x.c.tid)):S.mix==="any"?(x=>x.c.g.lg+x.c.g.id):null);if(!pk)return;const pr=pk.reduce((s,o)=>s*o.l.p,1);if(!best||pr>best.p)best={pk,p:pr,k}});
     if(!best)return;const sig=best.pk.map(o=>o.l.pick).sort().join("|");if(seen.has(sig))return;seen.add(sig);
@@ -2383,14 +2396,18 @@ function ppRender(sp){const box=$("pp-"+sp);if(!box)return;if(PPS[sp]&&PPS[sp].m
       <ol class="tdl">${best.pk.map(o=>{const c=o.x.c;return`<li><span class="ppn"><span><b>${esc(c.name)}</b>${c.q?` <span class="qtag">Q</span>`:""}</span><span class="ppl">${esc(o.l.lab)}</span><span class="note">${gmMeta(c.g,c.tid)}</span></span><span class="pv">${pct(o.l.p,0)}${rowAct(c.g,c.tid,o.l.pick,o.l.p,"Prop",c.name)}</span></li>`}).join("")}</ol>
       <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span class="note">Fair odds <b>${fairOdds(best.p)}</b> · $10 should pay about <b>$${Math.round(10/best.p).toLocaleString()}</b></span><button type="button" class="btn sm tkb" data-tkmulti="${esc(JSON.stringify(legs))}">+ Ticket (${S.n})</button></div></div>`)});
   const sel=(id,lab,opts,v)=>`<label class="tpl"><span class="lab">${lab}</span><select data-pp="${id}">${opts.map(([k,t])=>`<option value="${esc(k)}"${String(k)===String(v)?" selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
-  const gOpts=S.mix==="any"?null:[["","Best match"]].concat(Object.keys(G).filter(k=>G[k].length>=S.n).map(k=>[k,glab(k)]));
+  const gOpts=S.mix==="any"?null:[["","Best match (all games)"]].concat(Object.values(GM).map(g=>[String(g.id),`${gmVs(g)} · ${gmWhen(g)}`]));
+  const gSel=String(S.g||"").split("|")[0],gObj=GM[gSel];
+  const tChips=S.mix==="team"&&gObj?`<div class="ppteam">${[["",`Best of both`],[String(gObj.away),short(gObj,gObj.away)],[String(gObj.home),short(gObj,gObj.home)]].map(([t,lab])=>{const v=t?gSel+"|"+t:gSel,on=String(S.g)===v;return`<button type="button" data-ppteam="${esc(v)}" class="${on?"on":""}" aria-pressed="${on}">${esc(lab)}</button>`}).join("")}</div>`:"";
   box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${sp==="nba"?"NBA":"NFL"} player parlays</h2><span class="tag">2 to 12 legs</span></div>
     <details class="lwhelp"><summary>How this works</summary><p class="note">Linecheck builds parlays from its own player projections: ${sp==="nba"?"milestones like 20+ or 25+ points":"anytime touchdowns and yardage milestones like 50+ rushing yards"}. Pick how many legs (2 to 12), how many picks one player can have (for example rushing yards <i>and</i> anytime TD for the same running back, or points <i>and</i> threes for the same guard; never two lines of the same stat), which kind (Within team, Cross team or Cross game, using the buttons at the top), and which stats. You get up to three builds: <b>Safest</b> uses each player's surest line, <b>Balanced</b> takes a bit more risk, and <b>Bigger payout</b> uses harder lines that pay much more. The chance to hit multiplies the picks together, as if they were unrelated. Picks from the same game, and especially two picks on the same player, are linked in real life (a back who runs for 100 yards is more likely to score), and DraftKings prices same-game parlays with that in mind, so compare its payout with the fair odds. "Fair odds" is what it should pay if the chances are right. Questionable players are marked Q. Tap + on a row for one pick, or + Ticket to add the whole parlay; it settles itself when the games end.</p></details>
-    <div class="ppctl">${sel("n","Legs",[2,3,4,5,6,7,8,9,10,11,12].map(n=>[n,n+" legs"]),S.n)}${sel("per","Per player",[["1","1 pick"],["2","Up to 2"],["9","Any"]],S.per||"9")}${sel("st","Stats",stO,S.st)}${gOpts?sel("g",S.mix==="team"?"Team":"Game",gOpts,S.g):""}</div>
+    ${gOpts?`<div class="ppgame">${sel("g","Game",gOpts,gSel)}${tChips}</div>`:""}
+    <div class="ppctl">${sel("n","Legs",[2,3,4,5,6,7,8,9,10,11,12].map(n=>[n,n+" legs"]),S.n)}${sel("per","Per player",[["1","1 pick"],["2","Up to 2"],["9","Any"]],S.per||"9")}${sel("st","Stats",stO,S.st)}</div>
     ${cards.join("")||`<p class="note">${S.mix==="any"&&new Set(cs.map(x=>x.c.g.id)).size<2?"Cross game needs players from at least two games, and there's only one "+(sp==="nba"?"NBA":"NFL")+" game with projections for this day. Pick All days at the top, or try Cross team.":S.mix==="game"&&!Object.values(G).some(a=>new Set(a.map(x=>x.c.tid)).size>1)?"Cross team needs projections for players on both teams of a game. Try Within team or Cross game.":S.mix==="any"?"Not enough players with projections for "+S.n+" legs. Try fewer legs, more stats, Any per player, or All days at the top.":"No single "+(S.mix==="team"?"team":"game")+" has enough picks for "+S.n+" legs. Try fewer legs, more stats, Any per player, or Any games."}</p>`}`}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ppteam]");if(!b)return;const box=b.closest(".ppc");if(!box)return;const sp=box.id.slice(3);if(!PPS[sp])return;PPS[sp].g=b.dataset.ppteam;try{localStorage.setItem("ge-pp",JSON.stringify(PPS))}catch(err){}ppRender(sp)});
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.pp)return;const box=t.closest(".ppc");if(!box)return;const sp=box.id.slice(3);const S=PPS[sp];if(!S)return;
   const k=t.dataset.pp;S[k]=k==="n"?+t.value:t.value;if(k==="mix")S.g="";try{localStorage.setItem("ge-pp",JSON.stringify(PPS))}catch(err){}ppRender(sp)});
-function gmMeta(g,tid){return`<span class="spb">${esc((LEAGUES[g.lg]||{}).label||g.lg)}</span> ${tid!=null?`<b>${esc(short(g,tid))}</b> · `:""}${esc(short(g,g.away))} @ ${esc(short(g,g.home))} · ${esc(whenTxt(g))}`}
+function gmMeta(g,tid){return`<span class="spb">${esc((LEAGUES[g.lg]||{}).label||g.lg)}</span> ${tid!=null?`<b>${esc(short(g,tid))}</b> · `:""}${esc(gmVs(g))} · ${esc(whenTxt(g))}`}
 function ppMsgUpd(){const m=$("ppMsg");if(!m)return;const vis=["nba","nfl"].some(s=>{const b=$("pp-"+s);return b&&!b.hidden});
   m.textContent=PPLOAD?"Loading player stats…":vis?"":DF==="live"?"Player parlays are for games that haven't started. Pick Today, a day or All at the top.":(LG==="all"||LG==="nba"||LG==="nfl")?"No NBA or NFL games with player projections for this day. Pick another day or All at the top.":"Player parlays cover the NBA and NFL. Pick All, NBA or NFL at the top."}
 var PPLOAD=false;
@@ -3140,7 +3157,7 @@ function allGames(){const out=[],now=Date.now();Object.keys(LEAGUES).forEach(lg=
   return out.filter(g=>g.status!=="postponed"&&Date.parse(g.start_time)>now-14*3600e3).sort((a,b)=>Date.parse(a.start_time)-Date.parse(b.start_time))}
 function findGame(key){if(!key)return null;const i=key.indexOf(":"),lg=key.slice(0,i),id=key.slice(i+1);const s=D[lg];const g=s&&((s.live&&s.live.games)||[]).find(x=>x.id===id);return g?{...g,lg}:null}
 function fillGameSelect(){const sel=$("b-gsel");if(!sel||document.activeElement===sel)return;const cur=sel.value;
-  sel.innerHTML=`<option value="">Choose a game, or type it below</option>`+allGames().map(g=>`<option value="${esc(g.lg+":"+g.id)}">${esc(LEAGUES[g.lg].label)} · ${esc(whenTxt(g))} · ${esc(short(g,g.away))} @ ${esc(short(g,g.home))}</option>`).join("");
+  sel.innerHTML=`<option value="">Choose a game, or type it below</option>`+allGames().map(g=>`<option value="${esc(g.lg+":"+g.id)}">${esc(LEAGUES[g.lg].label)} · ${esc(gmVs(g))} · ${esc(whenTxt(g))}</option>`).join("");
   if(cur)sel.value=cur}
 function updPick(){const g=Q.g;if(!g)return;const t=$("b-type").value;let s="";
   if(t==="Moneyline"&&Q.side)s=short(g,Q.side)+" ML";
