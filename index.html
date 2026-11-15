@@ -370,6 +370,8 @@ html.store a[href*="draftkings"],html.store .dkonly{display:none!important}html[
 .ppgame{margin:6px 0 4px}.ppgame .tpl{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0}.ppgame select{width:100%}
 .ppteam{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.ppteam button{font:inherit;font-size:.8rem;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
 .ppteam button.on{border-color:var(--turf);color:var(--turf);background:color-mix(in srgb,var(--turf) 14%,transparent)}
+.tpoff{display:none!important}
+.tpfilt{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 4px;padding:8px 10px;border:1px solid var(--turf);border-radius:10px;background:color-mix(in srgb,var(--turf) 10%,transparent);font-size:.85rem}
 .spb{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:4px;border:1px solid var(--turf);color:var(--turf);margin-right:3px;vertical-align:1px}
 .mix .tdl{list-style:none;padding-left:0;gap:0}.mix .tdl li{align-items:center;padding:9px 0;border-top:1px solid var(--line)}.mix .tdl li:first-child{border-top:0}
 .mix.star{border-color:var(--turf);box-shadow:0 0 0 1px var(--turf) inset}.mixft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -494,6 +496,7 @@ html.store a[href*="draftkings"],html.store .dkonly{display:none!important}html[
   <div class="card" id="tpCard"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Team players</h2><span class="tag" id="tpTag" hidden></span></div>
     <label class="tpl"><span class="lab">Game</span><select id="tpSel" aria-label="Pick a game"></select></label>
     <div class="ppteam" id="tpTeams" hidden></div>
+    <div class="tpfilt" id="tpFilt" hidden></div>
     <div id="tpBody"><p class="note">Pick a team to see every player's numbers.</p></div></div>
   <div id="propsNba" style="display:flex;flex-direction:column;gap:10px">
     <div class="card"><h2>NBA props</h2><details class="lwhelp"><summary>How this works</summary><p class="note" id="propIntro-nba"></p></details><h3 id="boardH-nba">Top projected scorers</h3><p class="note" id="boardNote-nba"></p><div id="tdBoard-nba"></div></div>
@@ -699,7 +702,7 @@ html.store a[href*="draftkings"],html.store .dkonly{display:none!important}html[
   </div>
   <div class="card" id="acctCard"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Your account</h2><span class="tag" id="acctTag" hidden></span></div><div id="acctBody"></div></div>
   <div class="card">
-    <p class="note" style="margin:0 0 6px">Linecheck version 104. If a friend sees something different, compare this number.</p>
+    <p class="note" style="margin:0 0 6px">Linecheck version 105. If a friend sees something different, compare this number.</p>
     <h2>App colors</h2>
     <p class="note">Pick a look. It applies right away and the app remembers it. Light or dark follows your phone's setting.</p>
     <div class="skinpick" id="skinPick"></div>
@@ -1944,7 +1947,7 @@ async function renderMlbProps(){const box=$("propList-mlb"),bd=$("tdBoard-mlb");
         else spHtml=`<p class="note">Starter: ${esc(myS.name)} (not enough starts for a projection)</p>`}
       else spHtml=`<p class="note">Starting pitcher not announced yet.</p>`;
       const rows=ps.map(p=>`<tr><td><b>${esc(p.name)}</b><div class="note">${esc(p.pos)}</div></td><td class="n">${pct(pge(p.h,1),0)}</td><td class="n">${pct(pge(p.tb,2),0)}</td><td class="n">${pct(pge(p.hr,1),0)}</td><td class="n">${pct(pge(p.rbi,1),0)}</td><td class="n">${pct(pge(p.h+p.run+p.rbi,2),0)}</td></tr>`).join("");
-      return`<div class="pteam"><h3>${esc(tname(g,tid))}</h3>${spHtml}${rows?`<div class="tablewrap"><table><thead><tr><th>Batter</th><th>1+ hit</th><th>2+ TB</th><th>HR</th><th>1+ RBI</th><th>H+R+RBI 2+</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="note">No batter stats for this team.</p>`}</div>`};
+      return`<div class="pteam" data-tpk="${esc(g.lg+":"+tid+":"+g.id)}"><h3>${esc(tname(g,tid))}</h3>${spHtml}${rows?`<div class="tablewrap"><table><thead><tr><th>Batter</th><th>1+ hit</th><th>2+ TB</th><th>HR</th><th>1+ RBI</th><th>H+R+RBI 2+</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="note">No batter stats for this team.</p>`}</div>`};
     const teams=[g.away,g.home].map(side).join("");
     return`<details class="gm"${gi<2?" open":""}><summary class="meta"><span>${esc(whenTxt(g))}</span><span>${esc(short(g,g.away))} @ ${esc(short(g,g.home))}</span></summary>${teams}${opts.length?xChecker(opts.join(""),"mlb:"+g.id):""}</details>`}).join("");
   const seen=new Set(),top=board.filter(x=>!seen.has(x.p.id)&&seen.add(x.p.id)).sort((a,b)=>b.p.hr-a.p.hr).slice(0,10);
@@ -1965,7 +1968,7 @@ async function renderNhlProps(){const box=$("propList-nhl"),bd=$("tdBoard-nhl");
       const top=ps.sort((a,b)=>b.pts-a.pts).slice(0,6).map(p=>({...p,g:p.g*f,a:p.a*f,pts:p.pts*f,sog:p.sog*fs}));
       top.forEach(p=>{board.push({p,g,tid});[["Goals",p.g],["Assists",p.a],["Points",p.pts],["Shots on goal",p.sog]].forEach(([n,m])=>opts.push(xOpt(`${p.name} — ${n}`,"pois",m)))});
       const rows=top.map(p=>`<tr><td><b>${esc(p.name)}</b><div class="note">${esc(p.pos)}${p.st?` · <span class="qtag">${esc(p.st)}</span>`:""}</div></td><td class="n">${pct(pge(p.g,1),0)}</td><td class="n">${pct(pge(p.a,1),0)}</td><td class="n">${pct(pge(p.pts,1),0)}</td><td class="n">${pct(pge(p.sog,3),0)}</td><td class="n">${one(p.sog)}</td></tr>`).join("");
-      return`<div class="pteam"><h3>${esc(tname(g,tid))}</h3>${out.length?`<p class="note"><b>Out:</b> ${esc(out.join(", "))}</p>`:""}${rows?`<div class="tablewrap"><table><thead><tr><th>Skater</th><th>Goal</th><th>Assist</th><th>1+ pt</th><th>3+ SOG</th><th>SOG proj</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="note">No skater stats for this team.</p>`}</div>`};
+      return`<div class="pteam" data-tpk="${esc(g.lg+":"+tid+":"+g.id)}"><h3>${esc(tname(g,tid))}</h3>${out.length?`<p class="note"><b>Out:</b> ${esc(out.join(", "))}</p>`:""}${rows?`<div class="tablewrap"><table><thead><tr><th>Skater</th><th>Goal</th><th>Assist</th><th>1+ pt</th><th>3+ SOG</th><th>SOG proj</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="note">No skater stats for this team.</p>`}</div>`};
     const teams=[g.away,g.home].map(side).join("");
     return`<details class="gm"${gi<2?" open":""}><summary class="meta"><span>${esc(whenTxt(g))}</span><span>${esc(short(g,g.away))} @ ${esc(short(g,g.home))}</span></summary>${teams}${opts.length?xChecker(opts.join(""),"nhl:"+g.id):""}</details>`}).join("");
   const seen=new Set(),top=board.filter(x=>!seen.has(x.p.id)&&seen.add(x.p.id)).sort((a,b)=>b.p.g-a.p.g).slice(0,10);
@@ -1997,7 +2000,7 @@ async function renderSocProps(){
       if(!live)ps.forEach(p=>board.push({p,g,tid}));
       const rows=ps.map(p=>live?`<tr><td><b>${esc(p.name)}</b><div class="note">${p.goals} G in ${p.apps}</div></td><td class="n">${b(p.o.next)}</td><td class="n">${b(p.o.rest)}</td></tr>`
         :`<tr><td><b>${esc(p.name)}</b><div class="note">${p.goals} G, ${p.ast} A in ${p.apps}</div></td><td class="n">${b(p.o.any)}</td><td class="n">${b(p.o.first)}</td><td class="n">${b(p.o.two)}</td><td class="n">${b(p.o.ast)}</td></tr>`).join("");
-      return`<div class="pteam"><h3>${esc(tname(g,tid))}</h3>${rows?`<div class="tablewrap"><table><thead><tr><th>Player</th>${live?"<th>Next goal</th><th>Scores from now</th>":"<th>Anytime</th><th>First</th><th>2+ goals</th><th>Assist</th>"}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="note">No scorer data for this team yet.</p>`}</div>`}).join("");
+      return`<div class="pteam" data-tpk="${esc(g.lg+":"+tid+":"+g.id)}"><h3>${esc(tname(g,tid))}</h3>${rows?`<div class="tablewrap"><table><thead><tr><th>Player</th>${live?"<th>Next goal</th><th>Scores from now</th>":"<th>Anytime</th><th>First</th><th>2+ goals</th><th>Assist</th>"}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="note">No scorer data for this team yet.</p>`}</div>`}).join("");
     return`<details class="gm"${gi<2?" open":""}><summary class="meta"><span>${live?`<span class="live">Live</span> ${esc(g.detail||"")} · ${esc(A)} ${sc[g.away]??0}–${sc[g.home]??0} ${esc(H)}`:esc(whenTxt(g))}</span><span>${esc(g.title||"")}</span></summary>
       <div class="note"><b>${esc(A)} @ ${esc(H)}</b> · expected goals ${P.la.toFixed(1)} – ${P.lh.toFixed(1)}${live?" · live columns ignore goals already scored":""}</div>${teams}
       <div class="row"><button class="btn sm ghost" data-log="${esc(JSON.stringify({type:"Prop",key:"soc:"+g.id}))}">Log a scorer bet</button></div></details>`}).join("")+(gs.length>40?`<p class="note">Showing the first 40 matches. Pick a day at the top to see the rest.</p>`:"");
@@ -2173,8 +2176,8 @@ async function renderNflProps(){
           <div class="chips">${cfg.lines.map(L=>`<button type="button" class="chip tap" data-tkq="${tkQ(g,tid,`${p.name} ${L}+ ${cfg.label.toLowerCase()}`,overP(pr,L),"Prop",p.name)}">${L}+ <b>${pct(overP(pr,L),0)}</b><i>+</i></button>`).join("")}
           ${pr.anyTD!=null?`<button type="button" class="chip td tap" data-tkq="${tkQ(g,tid,p.name+" anytime TD",pr.anyTD,"Prop",p.name)}">Anytime TD <b>${pct(pr.anyTD,0)}</b><i>+</i></button>`:""}${pr.anyTD!=null?(()=>{const nt=nextTD(g),gp=teamGp(tid);if(!nt||!gp)return"";const f=(String(tid)===String(g.home)?nt.h:nt.a)*tdShare(tid,p.td,p.yds,gp);return`<button type="button" class="chip td tap" data-tkq="${tkQ(g,tid,p.name+" first TD",f,"Prop",p.name)}">First TD <b>${pct(f,0)}</b><i>+</i></button>`})():""}${pr.twoPass!=null?`<button type="button" class="chip td tap" data-tkq="${tkQ(g,tid,p.name+" 2+ passing TDs",pr.twoPass,"Prop",p.name)}">2+ pass TD <b>${pct(pr.twoPass,0)}</b><i>+</i></button>`:""}</div>
           <div class="row chk"><input type="number" inputmode="decimal" step="0.5" placeholder="Your line, e.g. ${cfg.lines[1]-0.5}" id="ln-${esc(g.id)}-${esc(tid)}-${i}" data-proj="${pr.proj.toFixed(2)}" data-sd="${pr.sd.toFixed(2)}" class="lineIn" aria-label="Check a ${cfg.label} line for ${esc(p.name)}"><span class="note lineOut"></span><button type="button" class="btn sm ghost logprop" data-key="${esc("nfl:"+g.id)}" data-name="${esc(p.name)}" data-lab="${esc(cfg.label.toLowerCase())}">Log bet</button><button type="button" class="btn sm tkb" data-tkprop data-key="${esc("nfl:"+g.id)}" data-name="${esc(p.name)}" data-lab="${esc(cfg.label.toLowerCase())}" data-team="${esc(tid)}">+ Ticket</button></div></div>`}).filter((r,i)=>{if(!r)return false;const kd=ps[i].kind;if(!seenK.has(kd)){seenK.add(kd);return true}more.push(r);return false}).join("");const moreH=more.length?`<details class="pmore"><summary>More players (${more.length})</summary>${more.join("")}</details>`:"";
-      return`<div class="pteam"><h3>${esc(tname(g,tid))}</h3>${outN.length?`<p class="note"><b>Out (not shown):</b> ${esc(outN.join(", "))}</p>`:""}${rows||(outN.length&&!moreH?"":moreH?"":`<p class="note">Player stats not available yet.</p>`)}${moreH}<p class="note pfnone" hidden></p></div>`}).join("");
-    return`<div class="gm"><div class="meta"><span>${esc(whenTxt(g))}</span><span>${esc(short(g,g.away))} @ ${esc(short(g,g.home))}</span></div>${teams}</div>`}).join("");
+      return`<div class="pteam" data-tpk="${esc(g.lg+":"+tid+":"+g.id)}"><h3>${esc(tname(g,tid))}</h3>${outN.length?`<p class="note"><b>Out (not shown):</b> ${esc(outN.join(", "))}</p>`:""}${rows||(outN.length&&!moreH?"":moreH?"":`<p class="note">Player stats not available yet.</p>`)}${moreH}<p class="note pfnone" hidden></p></div>`}).join("");
+    return`<div class="gm"><div class="meta"><span>${esc(whenTxt(g))}</span><span>${esc(gmVs(g))}</span></div>${teams}</div>`}).join("");
   document.querySelectorAll(".lineIn").forEach(inp=>inp.addEventListener("input",()=>{const L=parseFloat(inp.value),o=inp.closest(".chk,.row").querySelector(".lineOut");if(!isFinite(L)){o.textContent="";return}
     const p=Phi((+inp.dataset.proj-L)/+inp.dataset.sd);o.innerHTML=`Over <b>${pct(p,0)}</b> · Under <b>${pct(1-p,0)}</b>`}));
   document.querySelectorAll(".logprop").forEach(b=>b.addEventListener("click",()=>{const L=b.parentNode.querySelector(".lineIn").value;const g=findGame(b.dataset.key);
@@ -2186,12 +2189,20 @@ async function renderNflProps(){
 }
 
 if(!$("p-props").hidden)setTimeout(renderProps,500);
-async function renderProps(){try{tpRender()}catch(e){}
+async function renderProps(){try{tpWatch();tpRender();tpPropFilter()}catch(e){}
   const PLGS=["nba","nfl","mlb","nhl","soc"];const want=LG==="all"?PLGS:PLGS.includes(LG)?[LG]:[];
   $("propsNba").hidden=!want.includes("nba");$("propsNfl").hidden=!want.includes("nfl");$("propsSoc").hidden=!want.includes("soc");$("propsMlb").hidden=!want.includes("mlb");$("propsNhl").hidden=!want.includes("nhl");$("propsNone").hidden=!!want.length;
   $("propFilterNote").textContent=DF==="live"?"Live shows the NFL touchdown tracker and soccer next-goal chances. Pregame props show when you pick a day or All.":"";
   for(const l of want){try{await (l==="nba"?renderNbaProps():l==="soc"?renderSocProps():l==="mlb"?renderMlbProps():l==="nhl"?renderNhlProps():renderNflProps())}catch(e){}}
 }
+function tpPropFilter(){const root=$("p-props");if(!root)return;const sel=TP.sel&&tpGames().some(g=>TP.sel.startsWith(g.lg+":")&&TP.sel.endsWith(":"+g.id))?TP.sel:null;const lg=sel?sel.split(":")[0]:null;
+  root.querySelectorAll(".pteam[data-tpk]").forEach(t=>t.classList.toggle("tpoff",!!sel&&t.dataset.tpk!==sel));
+  root.querySelectorAll('[id^="propList-"] > .gm').forEach(c=>{const ts=c.querySelectorAll(".pteam[data-tpk]");c.classList.toggle("tpoff",!!sel&&ts.length>0&&![...ts].some(t=>!t.classList.contains("tpoff")))});
+  ["nba","nfl","mlb","nhl","soc"].forEach(l=>{const b=$("tdBoard-"+l);if(b){const c=b.closest(".card")||b;c.classList.toggle("tpoff",!!sel)}const s=$("props"+l[0].toUpperCase()+l.slice(1));if(s)s.classList.toggle("tpoff",!!sel&&l!==lg)});
+  const f=$("tpFilt");if(f){if(sel){const [l,t,gid]=sel.split(":"),g=tpGames().find(x=>x.lg===l&&String(x.id)===gid);const has=["nba","nfl","mlb","nhl","soc"].includes(l);
+    f.hidden=false;f.innerHTML=`<span>${has?`Props below show only <b>${esc(g?tname(g,t):"this team")}</b> players.`:`There are no ${esc((LEAGUES[l]||{}).label||"")} player props below; the table above has every player.`}</span><button type="button" class="btn sm ghost" data-tpclear>Show all games</button>`}else{f.hidden=true;f.innerHTML=""}}}
+var tpMO=null,tpMOt=null;function tpWatch(){const r=$("p-props");if(!r||tpMO||!window.MutationObserver)return;tpMO=new MutationObserver(()=>{clearTimeout(tpMOt);tpMOt=setTimeout(()=>{try{tpPropFilter()}catch(e){}},60)});tpMO.observe(r,{childList:true,subtree:true})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-tpclear]");if(!b)return;TP.sel=null;try{localStorage.removeItem("ge-tpsel")}catch(x){}tpRender();tpPropFilter()});
 /* --- team players browser (all team sports) --- */
 var TP={sel:null,stats:{},ros:{},load:{},t:null};try{TP.sel=localStorage.getItem("ge-tpsel")||null}catch(e){}
 const TPLG=["nfl","cfb","nba","wnba","ncaab","ncaaw","mlb","nhl","soc"];
@@ -2281,8 +2292,8 @@ async function tpRender(){const card=$("tpCard");if(!card)return;const gs=tpGame
     if(my!==tpTok||TP.sel!==want)return;tpShown=want;const opp=String(tid)===String(g.home)?g.away:g.home;
     PH($("tpBody")).html=`<p class="tphd"><b>${esc(tname(g,tid))} players</b> <span class="note">· ${esc(gmVs(g))} · ${esc(gmWhen(g))}</span></p><div class="tablewrap tpw"><table class="tpt">${head}${withStats.map(tr).join("")}</table></div>${sub("Defense",defR,DCOL)}${sub("Special teams",stR,SCOL)}${rest.length?`<details class="tpmore"><summary>${K==="nfl"?"Rest of the roster":rest.length+" more on the roster"} ${K==="nfl"?`(${rest.length}, linemen and players without stats this season)`:"(no stats yet)"}</summary><div class="tablewrap tpw"><table class="tpt"><tr><th>Player</th></tr>${rest.map(r=>`<tr>${nm(r)}</tr>`).join("")}</table></div></details>`:""}<p class="note">${note}</p>`}
   catch(e){if(my===tpTok)PH($("tpBody")).html=`<p class="note">Couldn't load this team's players. Check your connection and pick the team again.</p>`}finally{if(my===tpTok)tpBusy=false}}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-tpteam]");if(!b)return;TP.sel=b.dataset.tpteam;try{localStorage.setItem("ge-tpsel",TP.sel)}catch(x){}tpRender()});
-document.addEventListener("change",e=>{if(e.target&&e.target.id==="tpSel"){const v=e.target.value||"";if(v){const [l,,gid]=v.split(":");const g=tpGames().find(x=>x.lg===l&&String(x.id)===gid);const keep=TP.sel&&TP.sel.startsWith(l+":")&&TP.sel.endsWith(":"+gid);TP.sel=keep?TP.sel:g?`${l}:${g.away}:${gid}`:null}else TP.sel=null;try{TP.sel?localStorage.setItem("ge-tpsel",TP.sel):localStorage.removeItem("ge-tpsel")}catch(x){}const b=$("tpBody");if(b)b.innerHTML="";tpRender()}});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-tpteam]");if(!b)return;TP.sel=b.dataset.tpteam;try{localStorage.setItem("ge-tpsel",TP.sel)}catch(x){}tpRender();tpPropFilter()});
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="tpSel"){const v=e.target.value||"";if(v){const [l,,gid]=v.split(":");const g=tpGames().find(x=>x.lg===l&&String(x.id)===gid);const keep=TP.sel&&TP.sel.startsWith(l+":")&&TP.sel.endsWith(":"+gid);TP.sel=keep?TP.sel:g?`${l}:${g.away}:${gid}`:null}else TP.sel=null;try{TP.sel?localStorage.setItem("ge-tpsel",TP.sel):localStorage.removeItem("ge-tpsel")}catch(x){}const b=$("tpBody");if(b)b.innerHTML="";tpRender();tpPropFilter()}});
 setInterval(()=>{try{if(document.hidden||$("p-props").hidden||!TP.sel)return;const [lg,tid,gid]=TP.sel.split(":");const s=D[lg]&&D[lg].live&&(D[lg].live.games||[]).find(x=>String(x.id)===gid);if(s&&isLive({...s,lg})){(async()=>{try{await loadScores(lg)}catch(e){}tpRender()})()}}catch(e){}},30000);
 /* --- NBA player props --- */
 function dayLabel(k){const t=localDate(Date.now()),m=localDate(Date.now()+864e5),y=localDate(Date.now()-864e5);return k===t?"Today":k===m?"Tomorrow":k===y?"Yesterday":new Date(k+"T12:00:00").toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}
@@ -2482,7 +2493,7 @@ async function renderNbaProps(){
           <div class="note">${p.gpCur?`${p.gpCur} game${p.gpCur>1?"s":""} this season, blended with last season`:"Based on last season (no games this season yet)"}</div>
           <div class="row chk"><select class="nsel" aria-label="Stat for ${esc(p.name)}">${opts}</select><input type="number" inputmode="decimal" step="0.5" class="nline" placeholder="Line, e.g. 24.5" aria-label="Line for ${esc(p.name)}"><span class="note nout"></span><button type="button" class="btn sm ghost lognba" data-key="${esc("nba:"+g.id)}" data-name="${esc(p.name)}">Log bet</button><button type="button" class="btn sm tkb" data-tkprop data-key="${esc("nba:"+g.id)}" data-name="${esc(p.name)}">+ Ticket</button></div></details>`}).join("");
       const flags=[out.length?`<b>Out:</b> ${esc(out.join(", "))}`:"",q.length?`<b>Questionable:</b> ${esc(q.join(", "))}`:"",bf>1.005?`<b>Teammates boosted</b> ${Math.round((bf-1)*100)}% for the missing scoring`:""].filter(Boolean).join(" · ");
-      return`<div class="pteam"><h3>${esc(tname(g,tid))}</h3>${flags?`<p class="note">${flags}</p>`:""}${rows||`<p class="note">Player stats not available yet.</p>`}</div>`}).join("");
+      return`<div class="pteam" data-tpk="${esc(g.lg+":"+tid+":"+g.id)}"><h3>${esc(tname(g,tid))}</h3>${flags?`<p class="note">${flags}</p>`:""}${rows||`<p class="note">Player stats not available yet.</p>`}</div>`}).join("");
     const fav=P&&(P.m>=0?g.home:g.away),sp=P?Math.round(Math.abs(P.m)*2)/2:0;
     const lines=P?`<div class="glines"><div class="pr"><span class="lab">Model line</span><span class="pv">${esc(short(g,fav))} ${sp?"-"+sp:"pick'em"} · Total ${(Math.round(P.tot*2)/2).toFixed(1)}</span></div>
       <div class="row chk"><input type="number" inputmode="decimal" step="0.5" class="totIn" data-tot="${P.tot.toFixed(2)}" placeholder="DraftKings total, e.g. 224.5" aria-label="Total line"><span class="note tout"></span></div>
