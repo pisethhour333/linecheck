@@ -702,7 +702,7 @@ html.store a[href*="draftkings"],html.store .dkonly{display:none!important}html[
   </div>
   <div class="card" id="acctCard"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Your account</h2><span class="tag" id="acctTag" hidden></span></div><div id="acctBody"></div></div>
   <div class="card">
-    <p class="note" style="margin:0 0 6px">Linecheck version 105. If a friend sees something different, compare this number.</p>
+    <p class="note" style="margin:0 0 6px">Linecheck version 106. If a friend sees something different, compare this number.</p>
     <h2>App colors</h2>
     <p class="note">Pick a look. It applies right away and the app remembers it. Light or dark follows your phone's setting.</p>
     <div class="skinpick" id="skinPick"></div>
@@ -744,7 +744,7 @@ html.store a[href*="draftkings"],html.store .dkonly{display:none!important}html[
     <details><summary>Game research page (in More)</summary><p>Pick a game from the <b>Game</b> list at the top (it follows the sport and day picked at the top, like the other tabs). Both teams fill in by themselves: points (or goals or runs) for and against per game, and games played. Then change the boxes if you know something the numbers don't: a starting quarterback out (football only), other key players out, or rest. The model shows its win chance, its own spread and a fair price, and you can compare it with DraftKings' odds below. It uses each sport's own home edge and scoring spread. You can also type your own numbers for any matchup. The <b>Dig in</b> button on a game card opens the same thing.</p></details>
     <details><summary>Search games</summary><p>Type part of a team or player name in the search box above the Games list (for example "lak" or "sinner") to show only matching games. It works together with the sport and day picked at the top and shows how many games match. Tap ✕ or <b>Clear search</b> to see everything again.</p></details>
     <details><summary>Team players</summary><p>At the top of the Props tab, pick any team with a game coming up, live or just finished (it follows the sport and day picked at the top). You'll see every player with season numbers from ESPN: TDs and passing, rushing and receiving yards for football; points, rebounds, assists and threes per game for basketball; average, home runs, RBIs, ERA and strikeouts for baseball; goals, assists and points for hockey; goals and assists for soccer leaders. NFL players also show their chance to score a TD in the next game, and NBA players their projected points. When the team is playing, a <b>Today</b> column shows live stats that refresh every 30 seconds. College football teams add up each player's passing, rushing and receiving yards and TDs from this season's box scores, with an Anytime TD chance based on TDs per game. Football teams (NFL and college) also list <b>Defense</b> (tackles, sacks, tackles for loss, interceptions, passes defended) and <b>Special teams</b> (field goals, extra points, return yards, punts) under the main table; <b>Rest of the roster</b> is linemen and players who haven't recorded a stat this season. Other college sports show the roster and live stats; season stats appear when ESPN has them.</p></details>
-    <details><summary>NFL player props: more players</summary><p>Each NFL team on the Props tab shows its main passer, rusher and receiver first. Tap <b>More players</b> under a team to see the backups and other receivers: up to 2 passers, 3 rushers and 6 receivers per team, all with yard lines, chances and a <b>+ Ticket</b> button. Players listed as out are left off, so if a starter is hurt the next player steps in. Picking Passing, Rushing or Receiving at the top opens the list for every team.</p></details>
+    <details><summary>NFL player props: more players</summary><p>Passing props are shown only for each team's <b>starting quarterback</b>, taken from ESPN's depth chart and skipping anyone ruled Out, so backups who threw a few passes (like a team's QB3) don't show up as if they were starting. Each NFL team on the Props tab shows its main passer, rusher and receiver first. Tap <b>More players</b> under a team to see the backups and other receivers: up to 2 passers, 3 rushers and 6 receivers per team, all with yard lines, chances and a <b>+ Ticket</b> button. Players listed as out are left off, so if a starter is hurt the next player steps in. Picking Passing, Rushing or Receiving at the top opens the list for every team.</p></details>
     <details><summary>Customize the live tiles</summary><p>On the Live tab, open <b>Customize tiles</b> to choose what each tile shows (win chances, quarter scores, down and distance, tags, your ticket bets) and what appears when you tap a tile (win bar, ticket, quarter table, situation, next TD, scorers and box score, injuries, latest plays, top performers). <b>Scores only</b> shows just the teams, the score and the quarter-by-quarter line. <b>Show everything</b> turns it all back on. Your choice is saved on this phone.</p></details>
     <details><summary>NBA player points</summary><p>On the Games tab, open <b>Player points projection</b> on any NBA game to see each team's main players with projected points, the chance of 20 or more, rebounds and assists. Projections blend this season with last season (early on), adjust for the opponent's defense and back-to-backs, and leave off players listed Out, sharing their points among teammates. During the game, the Live tile shows the real box score with a projected final for each player. For any other line, use the Props tab.</p></details>
     <details><summary>Who is home and who is away</summary><p>Games are always listed away team first, home team second, the same as "Cowboys @ Packers" on DraftKings. Each team also has an <b>Away</b> or <b>Home</b> tag, and live tiles put an <b>@</b> in front of the home team. A tag with a * means the game is at a neutral site, so neither team really has home advantage and the app doesn't give one.</p></details>
@@ -2116,8 +2116,21 @@ function oppFactor(oppId){const T=D.nfl.teams&&D.nfl.teams.teams;if(!T||!T[oppId
   const all=Object.values(T).filter(t=>t.pa!=null&&t.gp);const avg=all.reduce((s,t)=>s+t.pa/t.gp,0)/all.length;
   return Math.min(1.2,Math.max(0.8,(T[oppId].pa/T[oppId].gp)/avg))}
 function teamGp(id){const t=teamInfo("nfl",id);return t&&t.gp?t.gp:null}
+/* starting QB from ESPN's depth chart (v106): only the starter gets passing props */
+async function nflQBOrder(tid){const key="qbdc-"+tid,c=cache.get(key);if(c&&Date.now()-c.at<6*3600e3)return c.v;
+  const j=await getJSON(`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/seasons/${NFL_SEASON}/teams/${tid}/depthcharts`);let best=null;
+  (j.items||[]).forEach(it=>{const P=it&&it.positions||{};Object.keys(P).forEach(k=>{if(!/^qb$/i.test(k))return;const A=(P[k].athletes||[]).map(a=>{const r=a.athlete&&(a.athlete.$ref||a.athlete.id||"");const m=String(r).match(/athletes\/(\d+)/);return m?m[1]:/^\d+$/.test(String(r))?String(r):null}).filter(Boolean);if(A.length&&(!best||A.length>best.length))best=A})});
+  const v=best||[];if(v.length)cache.set(key,{at:Date.now(),v});return v}
+async function nflStarterQB(tid,st){let inj=null;try{inj=await lwInjuries("nfl")}catch(e){}
+  const outN=new Set(((inj&&inj[String(tid)])||[]).filter(i=>stSev(i.st)===0).map(i=>qbNorm(i.n)));
+  let ids=[];try{ids=await nflQBOrder(tid)}catch(e){}
+  for(const id of ids){const p=st&&st[id];const nm=p&&p.name;if(nm&&outN.has(qbNorm(nm)))continue;if(nm)return nm;return null}
+  const qbs=Object.values(st||{}).filter(p=>String(p.team)===String(tid)&&p.name&&(+(p.v&&p.v["passing.passingAttempts"])||0)>0&&!outN.has(qbNorm(p.name)));
+  if(ids.length&&!qbs.length)return null;
+  qbs.sort((a,b)=>((+(b.v["passing.passingAttempts"])||0)/((+b.v["general.gamesPlayed"])||1))-((+(a.v["passing.passingAttempts"])||0)/((+a.v["general.gamesPlayed"])||1)));
+  return qbs[0]?qbs[0].name:null}
 async function loadProps(g){
-  const key="props2-"+g.id,c=cache.get(key);if(c&&Date.now()-c.at<3600e3){PROPS[g.id]=c.v;return}
+  const key="props3-"+g.id,c=cache.get(key);if(c&&Date.now()-c.at<3600e3){PROPS[g.id]=c.v;return}
   const j=await getJSON(`${ESPN}/site/v2/sports/${PATH.nfl}/summary?event=${g.id}`);
   const out={};
   (j.leaders||[]).forEach(tb=>{const tid=tb.team&&String(tb.team.id);if(!tid)return;const list=[];
@@ -2131,6 +2144,10 @@ async function loadProps(g){
       [["pass","passing.passingYards","passing.passingTouchdowns",2],["rush","rushing.rushingYards","rushing.rushingTouchdowns",3],["rec","receiving.receivingYards","receiving.receivingTouchdowns",6]].forEach(([k,yk,tk,n])=>{
         mine.filter(p=>{const y=nv(p.v,yk),gp=nv(p.v,"general.gamesPlayed")||1;return y>0&&y/gp>=(k==="pass"?60:15)}).sort((a,b)=>nv(b.v,yk)-nv(a.v,yk)).slice(0,n).forEach(p=>{if(has(k,p.name))return;const yds=nv(p.v,yk),td=nv(p.v,tk),gp=nv(p.v,"general.gamesPlayed")||nv(p.v,"gamesPlayed")||null;
           list.push({kind:k,name:p.name,pos:p.pos||"",line:`${yds.toLocaleString()} YDS, ${td} TD`,yds,td,gp,extra:1})})})})}catch(e){}
+  try{const st=await tpStats({lg:"nfl"});await Promise.all([g.home,g.away].map(String).map(async tid=>{const list=out[tid];if(!list)return;const s=await nflStarterQB(tid,st);
+    if(s){const sn=qbNorm(s);out[tid]=list.filter(x=>x.kind!=="pass"||qbNorm(x.name)===sn);if(!out[tid].some(x=>x.kind==="pass")){const p=Object.values(st||{}).find(q=>qbNorm(q.name)===sn);
+      if(p){const nv=k=>+(p.v&&p.v[k])||0,yds=nv("passing.passingYards"),td=nv("passing.passingTouchdowns"),gp=nv("general.gamesPlayed")||null;if(yds>0)out[tid].unshift({kind:"pass",name:p.name,pos:"QB",line:`${yds.toLocaleString()} YDS, ${td} TD`,yds,td,gp,extra:1})}}}
+    else{const ps=list.filter(x=>x.kind==="pass");if(ps.length>1){const keep=ps.sort((a,b)=>b.yds-a.yds)[0];out[tid]=list.filter(x=>x.kind!=="pass"||x===keep)}}}))}catch(e){}
   PROPS[g.id]=out;cache.set(key,{at:Date.now(),v:out});
 }
 function projFor(g,tid,p){
